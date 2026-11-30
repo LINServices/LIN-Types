@@ -9,7 +9,7 @@
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 		<Title>Http.Utils</Title>
 		<PackageId>Http.Utils</PackageId>
-		<Version>6.5.4</Version>
+		<Version>6.5.5</Version>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -18,10 +18,10 @@
 		<PackageReference Include="LIN.Types" Version="2.6.2" />
 		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="11.0.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-		<PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="11.0.0" />
-		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="11.0.0" />
+		<PackageReference Include="Swashbuckle.AspNetCore.Swagger" Version="11.0.1" />
+		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerGen" Version="11.0.1" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
-		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.0" />
+		<PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
 	</ItemGroup>
 

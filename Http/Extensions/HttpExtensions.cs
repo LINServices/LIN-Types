@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
+using System.Net;
 
 namespace Http.Extensions;
 
@@ -50,9 +52,23 @@ public static class HttpExtensions
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
 
-            // limpia restricciones de proxies conocidos:
+            // Solo se aceptan X-Forwarded-* de los proxies de confianza: 'ForwardedHeaders:KnownProxies' (IPs) y
+            // 'ForwardedHeaders:KnownNetworks' (CIDR), como arreglo o lista separada por comas. Sin ninguno, solo loopback
+            // (gateway en el mismo host). Nunca se confía en cualquiera: quien llegara directo al puerto falsearía su IP.
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
+
+            foreach (var value in ReadList(config, "ForwardedHeaders:KnownProxies"))
+                options.KnownProxies.Add(IPAddress.TryParse(value, out var address) ? address : throw new InvalidOperationException($"'ForwardedHeaders:KnownProxies' contiene una IP inválida: '{value}'."));
+
+            foreach (var value in ReadList(config, "ForwardedHeaders:KnownNetworks"))
+                options.KnownIPNetworks.Add(System.Net.IPNetwork.TryParse(value, out var network) ? network : throw new InvalidOperationException($"'ForwardedHeaders:KnownNetworks' contiene un CIDR inválido: '{value}'."));
+
+            if (options.KnownProxies.Count == 0 && options.KnownIPNetworks.Count == 0)
+            {
+                options.KnownProxies.Add(IPAddress.Loopback);
+                options.KnownProxies.Add(IPAddress.IPv6Loopback);
+            }
 
             // Número de proxies en cadena (ej. Cloudflare/LB -> Gateway -> Servicio = 2). Por defecto 1.
             if (int.TryParse(config["LIN:forwardLimit"], out var forwardLimit) && forwardLimit > 0)
@@ -111,6 +127,9 @@ public static class HttpExtensions
 
         app.UseMiddleware<TimeMiddleware>();
 
+        // Construye las opciones al arrancar: una IP o CIDR inválido en 'ForwardedHeaders:*' detiene el inicio.
+        _ = app.Services.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+
         app.UseForwardedHeaders();
         if (useGateway)
             app.UseMiddleware<GatewayBasePathMiddleware>();
@@ -168,6 +187,19 @@ public static class HttpExtensions
         });
 
         return app;
+    }
+
+    /// <summary>
+    /// Lee una lista de configuración como arreglo o como valor separado por comas (útil en variables de entorno).
+    /// </summary>
+    private static IEnumerable<string> ReadList(IConfiguration configuration, string key)
+    {
+        var section = configuration.GetSection(key);
+
+        return section.GetChildren().Select(child => child.Value)
+            .Append(section.Value)
+            .OfType<string>()
+            .SelectMany(value => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 
     /// <summary>

@@ -16,7 +16,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="LIN.Types" Version="2.6.2" />
-		<PackageReference Include="System.Text.Json" Version="10.0.13" />
+		<PackageReference Include="System.Text.Json" Version="11.0.0" />
 	</ItemGroup>
 
 </Project>
