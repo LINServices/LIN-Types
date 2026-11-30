@@ -1,4 +1,5 @@
 ﻿using Http.Extensions.Json;
+using Http.Extensions.Time;
 using Http.Middlewares;
 using LIN.Access.Logger;
 using Microsoft.AspNetCore.Builder;
@@ -41,7 +42,9 @@ public static class HttpExtensions
     {
         JsonConvert.DefaultSettings = () => new JsonSerializerSettings
         {
-            Converters = { new JsonElementNewtonsoftConverter() }
+            Converters = { new JsonElementNewtonsoftConverter() },
+            // Estándar LIN: fechas siempre en UTC también en Newtonsoft.
+            DateTimeZoneHandling = DateTimeZoneHandling.Utc
         };
 
         UseCors = useCors;
@@ -79,6 +82,10 @@ public static class HttpExtensions
         services.AddSingleton<TimeMiddleware>();
         services.AddSingleton<IPMiddleware>();
         services.AddControllers();
+
+        // Estándar LIN: entrada y salida de fechas siempre en UTC (ISO 8601 con 'Z').
+        services.AddUtcDateTimes();
+
         services.AddEndpointsApiExplorer();
         services.AddHttpContextAccessor();
         services.AddHealthChecks();
